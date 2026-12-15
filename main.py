@@ -27,10 +27,10 @@ def load_wav(file_path):
     sample_rate, data = wav.read(file_path)
     return data, sample_rate
 def main():
-    file_path = "stereo_mean_axis_test.wav"
+    file_path = "piano_A4_strong_harmonics.wav"
     data, sample_rate = load_wav(file_path)
     note_name, note_octave = detect_note(data, sample_rate)
-    if note_name is None:
+    if note_name == None:
         print("No note detected.")
     else:
         print(f"Detected note: {note_name} {note_octave}")
