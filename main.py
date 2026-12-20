@@ -1,5 +1,3 @@
-from curses import window
-
 import numpy as np
 import matplotlib.pyplot as plt
 import scipy.io.wavfile as wav
@@ -12,8 +10,8 @@ def detect_note(data, sample_rate):
     if np.max(np.abs(data)) == 0:
         return None, None
     window = np.hanning(len(data))
-    fft_values = np.fft.rfft(windowed_data)
     windowed_data = data * window
+    fft_values = np.fft.rfft(windowed_data) 
     frequencies = np.fft.rfftfreq(len(data), 1/sample_rate)
     fft_values = np.fft.rfft(windowed_data)
     spectrum = np.abs(fft_values)
@@ -23,6 +21,8 @@ def detect_note(data, sample_rate):
     valid = (peak_frequencies >= 20) & (peak_frequencies <= 5000)
     peak_frequencies = peak_frequencies[valid]
     peak_magnitudes = peak_magnitudes[valid]
+    if(len(peak_frequencies) == 0):
+        return None, None
     print("Number of peaks:", len(peak_frequencies))
     print("Highest detected peak:", np.min(peak_frequencies))
     best_frequency = None
@@ -31,10 +31,18 @@ def detect_note(data, sample_rate):
     for i in range(len(peak_frequencies)):
         candidate = peak_frequencies[i]
         score = 0
-        for frequency in peak_frequencies:
-            ratio = frequency / candidate
-            if 1 <= ratio <= 8 and abs(ratio - round(ratio)) < 0.03:
-                score += 1
+        half_frequency = candidate / 2
+        differences = np.abs(peak_frequencies - half_frequency)
+        closest_peak = np.argmin(differences)
+        if differences[closest_peak] / half_frequency < 0.03:
+            score -= 1
+        for harmonic in range(1, 9):
+            expected_frequency = candidate * harmonic
+            differences = np.abs(peak_frequencies - expected_frequency)
+            closest_peak = np.argmin(differences)
+            if differences[closest_peak] / expected_frequency < 0.015:
+                strength = peak_magnitudes[closest_peak] / np.max(peak_magnitudes)
+                score += strength / harmonic
         if candidate < 350:
             print(f"{candidate:.2f} Hz: {score}")
         if score > best_score:
